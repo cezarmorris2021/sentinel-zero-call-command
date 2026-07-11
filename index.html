@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sentinel Zero Live Call Command OS</title>
+  <meta name="description" content="Offline live call command system for SSAG / Sentinel Zero Phase 3 activation." />
+  <style>
+    :root{
+      --bg0:#05080f; --bg1:#071421; --panel:rgba(8,18,32,.76); --panel2:rgba(9,29,48,.82);
+      --text:#eaf7ff; --muted:#8fb1c7; --line:rgba(86,219,255,.22); --line2:rgba(255,105,40,.28);
+      --cyan:#5df0ff; --blue:#2d8cff; --green:#36ff99; --amber:#ffd166; --red:#ff4b68; --orange:#ff7b2b;
+      --shadow:0 24px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.04);
+      --radius:22px; --smallRadius:14px; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:var(--sans);color:var(--text);background:radial-gradient(circle at 20% 0%,rgba(93,240,255,.14),transparent 28%),radial-gradient(circle at 80% 12%,rgba(255,123,43,.12),transparent 30%),linear-gradient(140deg,#03050a,#061525 44%,#050910);overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(93,240,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(93,240,255,.035) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),rgba(0,0,0,.15));pointer-events:none;animation:gridMove 18s linear infinite}
+    body:after{content:"";position:fixed;inset:-25%;background:conic-gradient(from 180deg,transparent,rgba(93,240,255,.08),transparent,rgba(255,123,43,.06),transparent);filter:blur(28px);opacity:.85;animation:orb 24s linear infinite;pointer-events:none}
+    @keyframes gridMove{to{background-position:84px 84px}}
+    @keyframes orb{to{transform:rotate(360deg)}}
+    .wrap{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:18px 18px 60px}
+    .topbar{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-bottom:14px}
+    .brand{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:linear-gradient(140deg,rgba(8,18,32,.92),rgba(8,24,43,.72));box-shadow:var(--shadow);overflow:hidden;position:relative}
+    .brand:before{content:"";position:absolute;right:-110px;top:-120px;width:320px;height:320px;border:1px solid rgba(93,240,255,.18);border-radius:50%;box-shadow:0 0 80px rgba(93,240,255,.11)}
+    .eyebrow{font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);display:flex;gap:10px;align-items:center}
+    .pulse{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 18px var(--green);animation:pulse 1.2s infinite}
+    @keyframes pulse{50%{transform:scale(1.6);opacity:.6}}
+    h1{margin:9px 0 6px;font-size:clamp(30px,5vw,58px);line-height:.95;letter-spacing:-.045em}
+    .sub{max-width:900px;color:#b9d4e2;font-size:15px;line-height:1.45}
+    .control{border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:rgba(4,12,22,.74);box-shadow:var(--shadow)}
+    .control-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+    .metric{border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.045);border-radius:16px;padding:12px;min-height:74px}
+    .metric b{font-size:24px;display:block}.metric span{font:700 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .tabs{display:flex;gap:8px;overflow:auto;padding:8px 2px 14px;position:sticky;top:0;z-index:9;background:linear-gradient(180deg,rgba(5,8,15,.98),rgba(5,8,15,.75),transparent);backdrop-filter:blur(12px)}
+    .tab{border:1px solid var(--line);background:rgba(7,20,33,.75);color:var(--text);border-radius:999px;padding:11px 14px;white-space:nowrap;font:800 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:.18s ease;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)}
+    .tab:hover,.tab.active{transform:translateY(-1px);border-color:rgba(93,240,255,.7);box-shadow:0 0 26px rgba(93,240,255,.12),inset 0 0 18px rgba(93,240,255,.06);background:rgba(10,42,67,.86)}
+    .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+    .panel{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;overflow:hidden;position:relative}
+    .panel:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent,rgba(93,240,255,.045),transparent);transform:translateX(-100%);animation:scan 6s ease-in-out infinite;pointer-events:none}
+    @keyframes scan{35%,100%{transform:translateX(110%)}}
+    .panel h2,.panel h3{margin:0 0 10px;letter-spacing:-.02em}.panel h2{font-size:22px}.panel h3{font-size:16px;color:#d7efff}.hint{color:var(--muted);font-size:13px;line-height:1.45}.mono{font-family:var(--mono)}
+    .section{display:none}.section.active{display:block;animation:rise .22s ease}
+    @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    label{display:block;font:800 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#9fc7db;margin:10px 0 6px}
+    input,select,textarea{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(93,240,255,.22);border-radius:14px;color:var(--text);padding:12px 12px;font:500 14px var(--sans);outline:none;transition:.15s ease}
+    textarea{min-height:96px;resize:vertical;line-height:1.45}
+    input:focus,select:focus,textarea:focus{border-color:rgba(93,240,255,.76);box-shadow:0 0 0 3px rgba(93,240,255,.08)}
+    option{background:#071421;color:#eaf7ff}
+    button,.btn{border:1px solid rgba(93,240,255,.36);background:linear-gradient(135deg,rgba(45,140,255,.3),rgba(93,240,255,.11));color:var(--text);border-radius:14px;padding:12px 13px;font:900 12px var(--mono);letter-spacing:.055em;text-transform:uppercase;cursor:pointer;transition:.16s ease;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
+    button:hover,.btn:hover{transform:translateY(-1px);border-color:rgba(93,240,255,.8);box-shadow:0 12px 30px rgba(45,140,255,.18)}
+    button.danger{border-color:rgba(255,75,104,.45);background:linear-gradient(135deg,rgba(255,75,104,.2),rgba(255,75,104,.07))}
+    button.good{border-color:rgba(54,255,153,.45);background:linear-gradient(135deg,rgba(54,255,153,.2),rgba(54,255,153,.07))}
+    button.warn{border-color:rgba(255,209,102,.5);background:linear-gradient(135deg,rgba(255,209,102,.18),rgba(255,123,43,.07))}
+    .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.row .tight{flex:0 0 auto}.stack{display:grid;gap:10px}.tiny{font-size:12px;color:#98bfd2}.card{border:1px solid rgba(255,255,255,.075);background:rgba(255,255,255,.045);border-radius:17px;padding:12px}
+    .lead-card{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid rgba(93,240,255,.18);background:linear-gradient(135deg,rgba(93,240,255,.055),rgba(255,123,43,.035));border-radius:18px;padding:12px;margin-bottom:9px;cursor:pointer;transition:.15s ease}.lead-card:hover{border-color:rgba(93,240,255,.55);transform:translateY(-1px)}.lead-card.active{border-color:var(--green);box-shadow:0 0 26px rgba(54,255,153,.12)}
+    .num{font:900 14px var(--mono);width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(93,240,255,.3);border-radius:12px;background:rgba(0,0,0,.22)}
+    .tag{font:900 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 8px;color:#c5eaff;background:rgba(255,255,255,.045)}.tag.good{border-color:rgba(54,255,153,.36);color:var(--green)}.tag.warn{border-color:rgba(255,209,102,.42);color:var(--amber)}.tag.bad{border-color:rgba(255,75,104,.42);color:var(--red)}.tag.cyan{border-color:rgba(93,240,255,.42);color:var(--cyan)}
+    .script{font-size:18px;line-height:1.45;background:linear-gradient(135deg,rgba(7,24,42,.95),rgba(9,31,50,.78));border:1px solid rgba(93,240,255,.26);border-radius:20px;padding:18px;min-height:184px;position:relative;overflow:hidden}.script:after{content:"LIVE WORDING";position:absolute;right:14px;top:12px;font:900 10px var(--mono);color:rgba(93,240,255,.45);letter-spacing:.12em}.script b{color:var(--cyan)}.script .dont{color:#ff9aaa}
+    .prompter{min-height:320px}.state-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.state{border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px;background:rgba(255,255,255,.045);cursor:pointer;font:900 11px var(--mono);text-align:center;text-transform:uppercase}.state.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 22px rgba(93,240,255,.12)}
+    .timer{font:900 clamp(34px,7vw,86px) var(--mono);letter-spacing:-.07em;color:#eaffff;text-shadow:0 0 28px rgba(93,240,255,.28);line-height:1}.timer-sub{font:900 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    .ring{width:164px;height:164px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--cyan) calc(var(--p)*1%),rgba(255,255,255,.06) 0);box-shadow:0 0 55px rgba(93,240,255,.12);position:relative;margin:auto}.ring:before{content:"";position:absolute;inset:12px;border-radius:50%;background:#071421;border:1px solid rgba(255,255,255,.07)}.ring > div{position:relative;text-align:center}.ring b{font:900 34px var(--mono)}.ring span{display:block;font:800 10px var(--mono);color:var(--muted);letter-spacing:.09em;text-transform:uppercase}
+    .timeline{position:relative;padding-left:18px}.timeline:before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:linear-gradient(var(--cyan),rgba(255,123,43,.65))}.step{position:relative;padding:9px 0 9px 14px}.step:before{content:"";position:absolute;left:-17px;top:14px;width:11px;height:11px;border-radius:50%;background:#071421;border:2px solid var(--cyan);box-shadow:0 0 15px rgba(93,240,255,.35)}.step.done:before{border-color:var(--green);background:var(--green)}.step.lock:before{border-color:var(--red)}.step b{display:block}.step span{color:var(--muted);font-size:12px}.lockbox{border:1px solid rgba(255,75,104,.32);background:rgba(255,75,104,.07);border-radius:18px;padding:12px}.unlock{border-color:rgba(54,255,153,.32);background:rgba(54,255,153,.07)}
+    .table{width:100%;border-collapse:separate;border-spacing:0 7px}.table th{font:900 10px var(--mono);color:#9bc6da;text-align:left;letter-spacing:.08em;text-transform:uppercase;padding:0 8px}.table td{padding:10px 8px;background:rgba(255,255,255,.045);border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.table td:first-child{border-left:1px solid rgba(255,255,255,.06);border-radius:12px 0 0 12px}.table td:last-child{border-right:1px solid rgba(255,255,255,.06);border-radius:0 12px 12px 0}.scroll{max-height:560px;overflow:auto;padding-right:4px}.copyflash{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(4,16,26,.95);border:1px solid rgba(93,240,255,.5);border-radius:999px;padding:12px 16px;z-index:99;box-shadow:var(--shadow);font:900 12px var(--mono);transition:.2s ease}.copyflash.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .kbd{font-family:var(--mono);border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);padding:2px 6px;border-radius:6px;color:#d9f7ff}.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(93,240,255,.35),transparent);margin:14px 0}.big-actions{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.neon-title{background:linear-gradient(90deg,#fff,var(--cyan),#fff,var(--orange));background-size:240%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}@keyframes shine{to{background-position:240%}}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:none;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modal-card{max-width:860px;width:100%;max-height:88vh;overflow:auto;border:1px solid var(--line);background:#071421;border-radius:24px;padding:18px;box-shadow:var(--shadow)}
+    .print-only{display:none}
+    @media(max-width:980px){.topbar,.grid,.grid3{grid-template-columns:1fr}.state-grid{grid-template-columns:repeat(2,1fr)}.big-actions{grid-template-columns:1fr 1fr}.control-grid{grid-template-columns:1fr 1fr}.script{font-size:16px}.ring{width:138px;height:138px}.tabs{top:0}.wrap{padding:12px}}
+    @media(max-width:560px){.lead-card{grid-template-columns:auto 1fr}.lead-card .tag{grid-column:1/-1;width:max-content}.big-actions{grid-template-columns:1fr}.row{display:grid}.control-grid{grid-template-columns:1fr}.state-grid{grid-template-columns:1fr}.brand{padding:14px}.panel{padding:13px}}
+    @media print{body{background:#fff;color:#000}.tabs,.topbar,.no-print,button,.btn{display:none!important}.panel{box-shadow:none;border:1px solid #bbb;background:#fff;color:#000}.section{display:block!important}.print-only{display:block}.script{background:#fff;color:#000;border:1px solid #222}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="eyebrow"><span class="pulse"></span> SSAG / SENTINEL ZERO · PHASE 3 LIVE ACTIVATION · V1</div>
+      <h1><span class="neon-title">Live Call Command OS</span></h1>
+      <div class="sub">Offline animated call-command system built for the first Sentinel Zero healthcare outreach loop. This is not just a tracker: it gives the caller exact live wording, branches, objections, handoffs, follow-ups, and safety gates.</div>
+    </div>
+    <div class="control">
+      <div class="eyebrow"><span class="pulse"></span> Control Tower</div>
+      <div class="control-grid">
+        <div class="metric"><b id="mCalls">0</b><span>Calls Logged</span></div>
+        <div class="metric"><b id="mBooked">0</b><span>Discovery Booked</span></div>
+        <div class="metric"><b id="mFollow">0</b><span>Follow-Ups Due</span></div>
+        <div class="metric"><b id="mGate">LOCKED</b><span>Caller Release</span></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs no-print" id="tabs">
+    <button class="tab active" data-tab="command">Live Call</button>
+    <button class="tab" data-tab="script">Full Script</button>
+    <button class="tab" data-tab="queue">Lead Queue</button>
+    <button class="tab" data-tab="log">Call Log</button>
+    <button class="tab" data-tab="followups">Follow-Ups</button>
+    <button class="tab" data-tab="handoffs">Discovery Handoff</button>
+    <button class="tab" data-tab="gates">Gates & Rules</button>
+    <button class="tab" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="backup">Backup / Export</button>
+  </nav>
+
+  <section class="section active" id="command">
+    <div class="grid">
+      <div class="panel prompter">
+        <div class="row" style="align-items:center">
+          <div><h2>Live Caller Prompter</h2><div class="hint">Select the situation. The exact line updates. Copy it, read it, then log the result.</div></div>
+          <button class="tight" onclick="copyScript()">Copy Current Line</button>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <div>
+            <label>Active Lead</label>
+            <select id="activeLead"></select>
+          </div>
+          <div>
+            <label>Caller Name</label>
+            <input id="callerName" placeholder="Enter caller name" />
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="state-grid" id="stateGrid"></div>
+        <div class="divider"></div>
+        <div class="script" id="liveScript"></div>
+        <div class="row" style="margin-top:10px">
+          <button onclick="nextBest('gatekeeper')">Gatekeeper</button>
+          <button onclick="nextBest('rightperson')">Right Person Answers</button>
+          <button onclick="nextBest('objection_cost')">Cost Question</button>
+          <button onclick="nextBest('book')" class="good">Book 15-Min Call</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Call Console</h2>
+        <div class="grid" style="grid-template-columns:.7fr 1.3fr">
+          <div class="card" style="display:grid;place-items:center">
+            <div>
+              <div class="timer" id="timer">00:00</div>
+              <div class="timer-sub">Call Timer</div>
+              <div class="row" style="margin-top:10px">
+                <button onclick="startTimer()">Start</button>
+                <button onclick="stopTimer()">Stop</button>
+                <button onclick="resetTimer()">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <label>Outcome</label>
+            <select id="outcome">
+              <option>No Answer</option><option>Voicemail</option><option>Gatekeeper</option><option>Right Person Contacted</option><option>Discovery Booked</option><option>Info Requested</option><option>Callback Needed</option><option>Not Interested</option><option>Wrong Number</option><option>Do Not Contact</option>
+            </select>
+            <div class="row">
+              <div><label>Contact Name</label><input id="contactName" placeholder="Name" /></div>
+              <div><label>Title / Role</label><input id="contactTitle" placeholder="Practice admin, office manager, etc." /></div>
+            </div>
+            <div class="row">
+              <div><label>Email</label><input id="contactEmail" placeholder="email@organization.com" /></div>
+              <div><label>Callback / Meeting Time</label><input id="meetingTime" placeholder="Tue 10 AM / 7-15 2:30 PM" /></div>
+            </div>
+            <label>Notes / What They Said</label>
+            <textarea id="callNotes" placeholder="Write exactly what happened. No guessing. No promises." ></textarea>
+            <div class="big-actions">
+              <button onclick="logCall()" class="good">Log Call</button>
+              <button onclick="createFollowup()">Make Follow-Up</button>
+              <button onclick="createHandoff()" class="warn">Create Handoff</button>
+              <button onclick="markDNC()" class="danger">DNC</button>
+              <button onclick="clearCallForm()">Clear</button>
+            </div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div id="activeLeadCard" class="card"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="script">
+    <div class="grid">
+      <div class="panel">
+        <h2>Complete Caller Script — Corrected V3.1 Rule</h2>
+        <div class="script" id="fullScriptBox">
+          <b>Caller goal:</b> book a free 15-minute fit/discovery call.<br><br>
+          <b>Caller does not:</b> sell, quote paid scope, promise cybersecurity results, perform an audit, answer compliance questions, request PHI, or close the service on the cold call.<br><br>
+          <b>Opening:</b> “Hi, this is [CALLER] with Sentinel Zero. I’m trying to find the person who handles operations, IT coordination, security, compliance, or administrative systems. Who would be the best person to speak with?”<br><br>
+          <b>If right person answers:</b> “Perfect. I’ll be brief. Sentinel Zero helps healthcare and service organizations spot workflow and security exposure before it turns expensive. I’m not calling to perform an audit or sell a package on this call. The only reason I’m calling is to see whether a quick 15-minute fit call with our founder, Cezar Morris, would be relevant.”<br><br>
+          <b>Qualifying question 1:</b> “Do you currently have one person clearly responsible for IT coordination, compliance coordination, phone/device workflow, and vendor follow-up — or is it split across different people?”<br><br>
+          <b>Qualifying question 2:</b> “Are missed follow-ups, device access, staff communication, security paperwork, or vendor accountability ever a pain point?”<br><br>
+          <b>Booking close:</b> “That sounds like it may be worth a short fit call. Would 15 minutes this week be reasonable so Cezar can understand the situation and tell you whether Sentinel Zero is even a fit?”<br><br>
+          <span class="dont"><b>Do not say:</b> “It costs $2,500” or “It costs $5,000” on the cold call. If asked price, use the cost objection response in this system.</span>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button onclick="copyText('fullScriptBox')">Copy Full Script</button>
+          <button onclick="window.print()">Print Script</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Right-Person Answer Flow</h2>
+        <div class="timeline">
+          <div class="step done"><b>1. Confirm role</b><span>“Are you the person who handles operations, IT/security coordination, or compliance coordination?”</span></div>
+          <div class="step done"><b>2. State reason, not sale</b><span>“I’m not calling to audit or sell a package on this call.”</span></div>
+          <div class="step done"><b>3. Give one-sentence value</b><span>“We help spot workflow and security exposure before it turns expensive.”</span></div>
+          <div class="step done"><b>4. Ask 2 light questions</b><span>No PHI, no technical consulting, no deep assessment.</span></div>
+          <div class="step done"><b>5. Book 15 minutes</b><span>Fit call with Cezar/closer. Caller logs handoff.</span></div>
+          <div class="step lock"><b>6. Paid offer locked</b><span>Only closer confirms paid pilot, assessment, or monthly oversight.</span></div>
+        </div>
+        <div class="divider"></div>
+        <h3>Price Question Answer</h3>
+        <div class="card">“That depends on the situation, and I do not want to guess or quote the wrong thing on a cold call. The first step is only a free 15-minute fit call. If there is a real fit, Cezar can explain the correct next step and price after he understands the scope.”</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="queue">
+    <div class="grid">
+      <div class="panel">
+        <div class="row" style="align-items:end">
+          <div><h2>Released Call Queue</h2><div class="hint">First 15 healthcare targets are loaded. Queue can stay locked until caller release is green.</div></div>
+          <div class="tight"><button onclick="seedLeads()">Reset First 15</button></div>
+        </div>
+        <div class="scroll" id="leadList"></div>
+      </div>
+      <div class="panel">
+        <h2>Add Lead</h2>
+        <div class="row"><div><label>Organization</label><input id="newOrg"></div><div><label>Phone</label><input id="newPhone"></div></div>
+        <div class="row"><div><label>City</label><input id="newCity"></div><div><label>Contact / Note</label><input id="newNote"></div></div>
+        <button onclick="addLead()" class="good">Add Lead</button>
+        <div class="divider"></div>
+        <h2>Lead Status Board</h2>
+        <div class="grid3" id="statusBoard"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="log">
+    <div class="panel">
+      <div class="row" style="align-items:end"><div><h2>Call Log</h2><div class="hint">Every call should be logged before the caller moves to the next lead.</div></div><button class="tight" onclick="exportCSV('calls')">Export Calls CSV</button></div>
+      <div class="scroll"><table class="table"><thead><tr><th>Date</th><th>Lead</th><th>Outcome</th><th>Contact</th><th>Time</th><th>Notes</th></tr></thead><tbody id="callTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="section" id="followups">
+    <div class="grid">
+      <div class="panel">
+        <h2>Follow-Up Command Queue</h2>
+        <div class="scroll"><table class="table"><thead><tr><th>Due</th><th>Lead</th><th>Person</th><th>Reason</th><th>Status</th></tr></thead><tbody id="followTable"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h2>Follow-Up Script</h2>
+        <div class="script">“Hi, this is [CALLER] with Sentinel Zero. I’m following up from our earlier call. You mentioned [NOTE]. I’m not calling to push a package — just checking whether a quick 15-minute fit call with Cezar would still make sense.”</div>
+        <button style="margin-top:10px" onclick="copyCustom('Hi, this is [CALLER] with Sentinel Zero. I’m following up from our earlier call. You mentioned [NOTE]. I’m not calling to push a package — just checking whether a quick 15-minute fit call with Cezar would still make sense.')">Copy Follow-Up Line</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="handoffs">
+    <div class="panel">
+      <div class="row" style="align-items:end"><div><h2>Discovery Handoffs</h2><div class="hint">A handoff is only created when the caller has enough information for Cezar/closer to prepare.</div></div><button class="tight" onclick="exportCSV('handoffs')">Export Handoffs CSV</button></div>
+      <div class="scroll"><table class="table"><thead><tr><th>Date</th><th>Lead</th><th>Contact</th><th>Meeting</th><th>Pain Point</th><th>Promise Check</th></tr></thead><tbody id="handoffTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="section" id="gates">
+    <div class="grid">
+      <div class="panel">
+        <h2>Caller Release Gate</h2>
+        <div id="releaseBox" class="lockbox"></div>
+        <div class="divider"></div>
+        <div class="stack" id="gateChecks"></div>
+      </div>
+      <div class="panel">
+        <h2>Hard Rules</h2>
+        <div class="stack">
+          <div class="card"><span class="tag bad">Locked</span> Caller cannot quote $2,500 / $5,000 / monthly pricing on cold call.</div>
+          <div class="card"><span class="tag bad">Locked</span> Caller cannot claim HIPAA compliance, breach prevention, audit completion, monitoring, SOC, MDR, EDR, or legal conclusion.</div>
+          <div class="card"><span class="tag cyan">Allowed</span> Caller may book a free 15-minute fit call with Cezar/closer.</div>
+          <div class="card"><span class="tag good">Required</span> Every contact, objection, callback, DNC, and booking gets logged.</div>
+          <div class="card"><span class="tag warn">Human control</span> Proposal, pricing, client delivery, payment exceptions, and final reports require Cezar/closer approval.</div>
+        </div>
+        <div class="divider"></div>
+        <h3>Payment Before Delivery Gate</h3>
+        <div class="timeline">
+          <div class="step done"><b>Discovery completed</b><span>Closer decides if prospect is real fit.</span></div>
+          <div class="step done"><b>Scope written</b><span>No vague promises.</span></div>
+          <div class="step lock"><b>Signed approval + payment</b><span>No payment = no delivery start.</span></div>
+          <div class="step lock"><b>Delivery QA</b><span>Report reviewed before release.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="dashboard">
+    <div class="grid3">
+      <div class="panel"><div class="ring" id="ringContact" style="--p:0"><div><b>0%</b><span>Contact Rate</span></div></div></div>
+      <div class="panel"><div class="ring" id="ringBook" style="--p:0"><div><b>0%</b><span>Booking Rate</span></div></div></div>
+      <div class="panel"><div class="ring" id="ringLog" style="--p:100"><div><b>100%</b><span>Log Discipline</span></div></div></div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="panel"><h2>Funnel Snapshot</h2><div id="funnelCards" class="grid3"></div></div>
+      <div class="panel"><h2>Next Highest-Value Action</h2><div id="nextAction" class="script"></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="backup">
+    <div class="grid">
+      <div class="panel">
+        <h2>Backup / Export</h2>
+        <div class="stack">
+          <button onclick="downloadBackup()" class="good">Download JSON Backup</button>
+          <label>Import JSON Backup</label>
+          <input type="file" id="importFile" accept="application/json" onchange="importBackup(event)">
+          <button onclick="exportCSV('leads')">Export Leads CSV</button>
+          <button onclick="exportCSV('followups')">Export Follow-Ups CSV</button>
+          <button onclick="hardReset()" class="danger">Factory Reset</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Deploy Notes</h2>
+        <div class="card">This system is static. To publish it on GitHub Pages, upload this folder as a repository and set Pages to deploy from the main branch. No server, no database, no paid tool required. Data stays in the user’s browser unless exported.</div>
+        <div class="divider"></div>
+        <h3>Version to use</h3>
+        <div class="card">Use <b>SSAG / Sentinel Zero V3.1 Audited</b> as the controlling document package. Use this <b>Live Call Command OS V1</b> as the calling execution layer.</div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="copyflash" id="copyFlash">Copied</div>
+<script>
+const STARTER_LEADS = [
+ {org:'NextCare Urgent Care Phoenix E Camelback Rd',phone:'602-687-7858',city:'Phoenix',note:'Day One verified queue'},
+ {org:'Banner Urgent Care 7th St & Cave Creek',phone:'602-255-7670',city:'Phoenix',note:'Day One verified queue'},
+ {org:'El Rio Health Abrams',phone:'520-670-3909',city:'Tucson',note:'Day One verified queue'},
+ {org:'Concentra Mesa',phone:'480-644-7900',city:'Mesa',note:'Ask for Felicia Freeman / administrator'},
+ {org:'NextCare N Tatum Blvd',phone:'480-776-0022',city:'Phoenix',note:'Day One verified queue'},
+ {org:'Banner Central & Washington',phone:'602-255-7650',city:'Phoenix',note:'Day One verified queue'},
+ {org:'El Rio Manning House Administration',phone:'520-670-3909',city:'Tucson',note:'Administrative route'},
+ {org:'Concentra Estrella',phone:'623-245-6695',city:'Phoenix',note:'Ask for Carlos Villa / administrator'},
+ {org:'NextCare Laveen',phone:'602-476-8888',city:'Laveen',note:'Day One verified queue'},
+ {org:'Banner Bell & 32nd',phone:'602-255-7655',city:'Phoenix',note:'Day One verified queue'},
+ {org:'El Rio Cherrybell',phone:'520-670-3909',city:'Tucson',note:'Day One verified queue'},
+ {org:'Concentra Phoenix Metro Center',phone:'602-375-1155',city:'Phoenix',note:'Ask for Kelly Patino / administrator'},
+ {org:'NextCare E Greenway Rd',phone:'602-788-3285',city:'Phoenix',note:'Day One verified queue'},
+ {org:'NextCare E Thomas Rd',phone:'602-845-4445',city:'Phoenix',note:'Day One verified queue'},
+ {org:'NextCare W Greenway Rd',phone:'602-412-3207',city:'Phoenix',note:'Day One verified queue'}
+];
+const STATES = {
+ opening:{title:'Opening / Front Desk',text:`Hi, this is [CALLER] with Sentinel Zero. I’m trying to find the person who handles operations, IT coordination, security, compliance, or administrative systems. Who would be the best person to speak with?`},
+ gatekeeper:{title:'Gatekeeper',text:`I understand. I’m not trying to interrupt patient care or sell a package to the front desk. I’m trying to get pointed to whoever handles operations, IT coordination, security/compliance coordination, or administrative systems. Would that be the practice administrator, office manager, or someone else?`},
+ rightperson:{title:'Right Person Answers',text:`Perfect. I’ll be brief. Sentinel Zero helps healthcare and service organizations spot workflow and security exposure before it turns expensive. I’m not calling to perform an audit or sell a package on this call. The only reason I’m calling is to see whether a quick 15-minute fit call with our founder, Cezar Morris, would be relevant.`},
+ qualify1:{title:'Qualifying Q1',text:`Do you currently have one person clearly responsible for IT coordination, compliance coordination, phone/device workflow, and vendor follow-up — or is it split across different people?`},
+ qualify2:{title:'Qualifying Q2',text:`Are missed follow-ups, device access, staff communication, security paperwork, or vendor accountability ever a pain point?`},
+ book:{title:'Book 15-Minute Fit Call',text:`That sounds like it may be worth a short fit call. Would 15 minutes this week be reasonable so Cezar can understand the situation and tell you whether Sentinel Zero is even a fit?`},
+ objection_cost:{title:'Objection: Cost',text:`That depends on the situation, and I do not want to guess or quote the wrong thing on a cold call. The first step is only a free 15-minute fit call. If there is a real fit, Cezar can explain the correct next step and price after he understands the scope.`},
+ objection_info:{title:'Objection: Send Info',text:`Absolutely. I can send a short summary. So I don’t send the wrong thing, who should it go to, and would it make sense to include a link for a 15-minute fit call in case they want to talk through it?`},
+ objection_busy:{title:'Objection: Busy',text:`Understood. I’ll keep it quick. Is there a better time to call back, or should I send a short note to the person who handles operations or IT/security coordination?`},
+ objection_allset:{title:'Objection: All Set',text:`That may be good news. Most of the organizations we speak with already have someone handling IT. The gap is usually between operations, staff workflow, devices, vendors, and security paperwork. Would a short fit call be unreasonable, or should I just note that you’re not reviewing outside exposure help right now?`},
+ hipaa:{title:'HIPAA / Compliance Question',text:`I don’t want to give a compliance opinion on a cold call. We do not need patient information for a fit call. The purpose would only be to understand your workflow and exposure areas at a high level, then Cezar can say whether we are a fit or not.`},
+ voicemail:{title:'Voicemail',text:`Hi, this is [CALLER] with Sentinel Zero. I’m trying to reach the person who handles operations, IT coordination, security, or compliance coordination. We help organizations spot workflow and security exposure before it becomes expensive. My number is [CALLBACK]. Again, this is [CALLER] with Sentinel Zero.`},
+ dnc:{title:'Do Not Contact',text:`Understood. I’ll mark this number as do-not-contact. Thank you for letting me know.`},
+ close:{title:'Clean Exit',text:`Thank you. I’ll make a clear note and won’t take more of your time. Have a good day.`}
+};
+let db = {leads:[], calls:[], followups:[], handoffs:[], settings:{callerName:'', activeLeadId:null, gates:{}}, version:'SSAG-SZ-LIVE-CALL-OS-V1'};
+let activeState = 'opening'; let timerHandle=null, timerStart=null, elapsed=0;
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
+function now(){return new Date().toLocaleString()}
+function save(){localStorage.setItem('ssag_sz_call_os_v1', JSON.stringify(db)); renderAll()}
+function load(){const raw=localStorage.getItem('ssag_sz_call_os_v1'); if(raw){try{db=JSON.parse(raw)}catch(e){}} if(!db.leads||!db.leads.length) seedLeads(false); document.getElementById('callerName').value=db.settings.callerName||'';}
+function seedLeads(confirmIt=true){if(confirmIt && !confirm('Reset the first 15 lead queue? This keeps your logs but replaces lead queue.')) return; db.leads = STARTER_LEADS.map((l,i)=>({...l,id:uid(),status:'New',priority:i+1})); db.settings.activeLeadId=db.leads[0]?.id||null; save();}
+function renderTabs(){document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(b.dataset.tab).classList.add('active'); renderAll();});}
+function renderStateGrid(){const el=document.getElementById('stateGrid'); el.innerHTML=Object.entries(STATES).map(([k,v])=>`<div class="state ${k===activeState?'active':''}" onclick="nextBest('${k}')">${v.title}</div>`).join('');}
+function nextBest(k){activeState=k; const caller = document.getElementById('callerName').value || '[CALLER]'; const active=getActiveLead(); let text=STATES[k].text.replaceAll('[CALLER]',caller).replaceAll('[CALLBACK]','your business callback number'); if(active) text=text.replaceAll('[ORG]',active.org); document.getElementById('liveScript').innerHTML=text.replace(/(Caller goal|Caller does not|Do not|not calling|not trying|free 15-minute fit call|15-minute|Cezar Morris|wrong thing|not need patient information)/gi, m=>`<b>${m}</b>`); renderStateGrid();}
+function copyScript(){copyCustom(document.getElementById('liveScript').innerText)}
+function copyText(id){copyCustom(document.getElementById(id).innerText)}
+function copyCustom(t){navigator.clipboard?.writeText(t); const f=document.getElementById('copyFlash'); f.textContent='Copied'; f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),1100)}
+function getActiveLead(){return db.leads.find(l=>l.id===db.settings.activeLeadId)||db.leads[0]}
+function renderLeadSelect(){const sel=document.getElementById('activeLead'); sel.innerHTML=db.leads.map(l=>`<option value="${l.id}" ${l.id===db.settings.activeLeadId?'selected':''}>${l.priority||''}. ${escapeHtml(l.org)} · ${escapeHtml(l.phone)}</option>`).join(''); sel.onchange=()=>{db.settings.activeLeadId=sel.value; save();};}
+function renderActiveLead(){const l=getActiveLead(); const el=document.getElementById('activeLeadCard'); if(!l){el.innerHTML='No active lead.';return} el.innerHTML=`<div class="row" style="align-items:center"><div><h3>${escapeHtml(l.org)}</h3><div class="hint">${escapeHtml(l.city||'')} · ${escapeHtml(l.phone||'')} · ${escapeHtml(l.note||'')}</div></div><span class="tag cyan">${escapeHtml(l.status||'New')}</span></div>`;}
+function renderLeads(){const el=document.getElementById('leadList'); el.innerHTML=db.leads.map(l=>`<div class="lead-card ${l.id===db.settings.activeLeadId?'active':''}" onclick="selectLead('${l.id}')"><div class="num">${l.priority||''}</div><div><b>${escapeHtml(l.org)}</b><div class="tiny">${escapeHtml(l.phone)} · ${escapeHtml(l.city||'')} · ${escapeHtml(l.note||'')}</div></div><span class="tag ${tagClass(l.status)}">${escapeHtml(l.status||'New')}</span></div>`).join('');}
+function selectLead(id){db.settings.activeLeadId=id; save(); document.querySelector('[data-tab="command"]').click();}
+function tagClass(status){if(['Discovery Booked','Right Person Contacted'].includes(status))return'good'; if(['Callback Needed','Info Requested','Gatekeeper'].includes(status))return'warn'; if(['Do Not Contact','Wrong Number','Not Interested'].includes(status))return'bad'; return'cyan'}
+function addLead(){const org=val('newOrg'), phone=val('newPhone'); if(!org||!phone){alert('Add organization and phone.');return} db.leads.push({id:uid(),org,phone,city:val('newCity'),note:val('newNote'),status:'New',priority:db.leads.length+1}); ['newOrg','newPhone','newCity','newNote'].forEach(id=>document.getElementById(id).value=''); save();}
+function logCall(){const l=getActiveLead(); if(!l){alert('No active lead.');return} const caller=val('callerName'); db.settings.callerName=caller; const rec={id:uid(),date:now(),leadId:l.id,lead:l.org,phone:l.phone,outcome:val('outcome'),contact:val('contactName'),title:val('contactTitle'),email:val('contactEmail'),meeting:val('meetingTime'),notes:val('callNotes'),duration:document.getElementById('timer').textContent,scriptState:activeState,caller}; db.calls.unshift(rec); l.status=rec.outcome; if(rec.outcome==='Discovery Booked') createHandoff(false); if(rec.outcome==='Callback Needed'||rec.outcome==='Info Requested') createFollowup(false); if(rec.outcome==='Do Not Contact') l.status='Do Not Contact'; save(); flash('Call logged');}
+function createFollowup(show=true){const l=getActiveLead(); if(!l)return; const f={id:uid(),date:now(),due:val('meetingTime')||'Next business day',lead:l.org,leadId:l.id,person:val('contactName'),reason:val('outcome')+' · '+val('callNotes').slice(0,140),status:'Open'}; db.followups.unshift(f); if(show) {l.status='Callback Needed'; save(); flash('Follow-up created')} }
+function createHandoff(show=true){const l=getActiveLead(); if(!l)return; const h={id:uid(),date:now(),lead:l.org,leadId:l.id,contact:val('contactName'),title:val('contactTitle'),email:val('contactEmail'),meeting:val('meetingTime'),pain:val('callNotes'),promise:'Clean: caller did not quote, consult, audit, or promise results.'}; db.handoffs.unshift(h); l.status='Discovery Booked'; if(show){save(); flash('Discovery handoff created')} }
+function markDNC(){document.getElementById('outcome').value='Do Not Contact'; nextBest('dnc'); logCall();}
+function clearCallForm(){['contactName','contactTitle','contactEmail','meetingTime','callNotes'].forEach(id=>document.getElementById(id).value=''); document.getElementById('outcome').value='No Answer'; resetTimer();}
+function val(id){return (document.getElementById(id)?.value||'').trim()}
+function flash(t){const f=document.getElementById('copyFlash');f.textContent=t;f.classList.add('show');setTimeout(()=>f.classList.remove('show'),1200)}
+function renderTables(){document.getElementById('callTable').innerHTML=db.calls.map(c=>`<tr><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.lead)}</td><td>${escapeHtml(c.outcome)}</td><td>${escapeHtml(c.contact||'')}</td><td>${escapeHtml(c.duration||'')}</td><td>${escapeHtml(c.notes||'')}</td></tr>`).join('')||`<tr><td colspan="6">No calls logged yet.</td></tr>`; document.getElementById('followTable').innerHTML=db.followups.map(f=>`<tr><td>${escapeHtml(f.due)}</td><td>${escapeHtml(f.lead)}</td><td>${escapeHtml(f.person||'')}</td><td>${escapeHtml(f.reason||'')}</td><td>${escapeHtml(f.status)}</td></tr>`).join('')||`<tr><td colspan="5">No follow-ups yet.</td></tr>`; document.getElementById('handoffTable').innerHTML=db.handoffs.map(h=>`<tr><td>${escapeHtml(h.date)}</td><td>${escapeHtml(h.lead)}</td><td>${escapeHtml([h.contact,h.title,h.email].filter(Boolean).join(' · '))}</td><td>${escapeHtml(h.meeting||'')}</td><td>${escapeHtml(h.pain||'')}</td><td>${escapeHtml(h.promise)}</td></tr>`).join('')||`<tr><td colspan="6">No discovery handoffs yet.</td></tr>`;}
+function renderGates(){const checks=[['callerName','Caller name entered',!!(db.settings.callerName||val('callerName'))],['phone','Business callback number confirmed',!!db.settings.gates.phone],['calendar','Booking calendar confirmed',!!db.settings.gates.calendar],['script','Script practice complete',!!db.settings.gates.script],['objections','Objection practice complete',!!db.settings.gates.objections],['crm','CRM/logging drill complete',!!db.settings.gates.crm],['dnc','DNC rule acknowledged',!!db.settings.gates.dnc]]; const green=checks.every(x=>x[2]); document.getElementById('releaseBox').className=green?'lockbox unlock':'lockbox'; document.getElementById('releaseBox').innerHTML=`<b>${green?'CALLER RELEASED':'CALLER LOCKED'}</b><div class="hint">${green?'First 15-call queue may be worked with human caller control.':'Complete every gate before treating caller as released.'}</div>`; document.getElementById('mGate').textContent=green?'GREEN':'LOCKED'; document.getElementById('gateChecks').innerHTML=checks.map(([k,label,ok])=>`<label class="card" style="display:flex;align-items:center;gap:10px;margin:0"><input type="checkbox" style="width:auto" ${ok?'checked':''} onchange="toggleGate('${k}',this.checked)"><span class="tag ${ok?'good':'bad'}">${ok?'PASS':'OPEN'}</span><b>${label}</b></label>`).join('');}
+function toggleGate(k,v){db.settings.gates[k]=v; if(k==='callerName') db.settings.callerName=val('callerName'); save()}
+function renderStatusBoard(){const statuses=['New','Gatekeeper','Right Person Contacted','Discovery Booked','Callback Needed','Info Requested','Not Interested','Wrong Number','Do Not Contact']; const counts={}; statuses.forEach(s=>counts[s]=db.leads.filter(l=>l.status===s).length); document.getElementById('statusBoard').innerHTML=statuses.map(s=>`<div class="card"><b style="font-size:24px">${counts[s]}</b><div class="tiny">${s}</div></div>`).join('');}
+function startTimer(){if(timerHandle)return; timerStart=Date.now()-elapsed; timerHandle=setInterval(()=>{elapsed=Date.now()-timerStart; renderTimer()},250)}
+function stopTimer(){clearInterval(timerHandle);timerHandle=null}
+function resetTimer(){stopTimer();elapsed=0;renderTimer()}
+function renderTimer(){const sec=Math.floor(elapsed/1000), m=String(Math.floor(sec/60)).padStart(2,'0'), s=String(sec%60).padStart(2,'0'); document.getElementById('timer').textContent=`${m}:${s}`}
+function renderMetrics(){const calls=db.calls.length, booked=db.calls.filter(c=>c.outcome==='Discovery Booked').length, follow=db.followups.filter(f=>f.status==='Open').length; document.getElementById('mCalls').textContent=calls; document.getElementById('mBooked').textContent=booked; document.getElementById('mFollow').textContent=follow; const contacts=db.calls.filter(c=>['Gatekeeper','Right Person Contacted','Discovery Booked','Info Requested','Callback Needed'].includes(c.outcome)).length; const right=db.calls.filter(c=>['Right Person Contacted','Discovery Booked'].includes(c.outcome)).length; setRing('ringContact',calls?Math.round(contacts/calls*100):0); setRing('ringBook',right?Math.round(booked/right*100):0); document.getElementById('ringLog').style.setProperty('--p',100); document.querySelector('#ringLog b').textContent='100%'; const data=[['Calls',calls],['Contacts',contacts],['Right Person',right],['Booked',booked],['DNC',db.calls.filter(c=>c.outcome==='Do Not Contact').length],['Follow-Ups',follow]]; document.getElementById('funnelCards').innerHTML=data.map(([a,b])=>`<div class="card"><b style="font-size:27px">${b}</b><div class="tiny">${a}</div></div>`).join(''); let action='Start with the first unreached lead. Open with the front-desk line and log the result before moving on.'; if(!db.settings.callerName) action='Enter the real caller name and complete the release gate before working the queue.'; else if(follow>0) action='Clear open follow-ups before adding more cold calls. Warm follow-up is higher value than another random dial.'; else if(booked>0) action='Prepare the discovery handoff for Cezar/closer. Do not let a booked call sit without notes, time, contact, and pain point.'; document.getElementById('nextAction').innerHTML=action;}
+function setRing(id,p){const el=document.getElementById(id); el.style.setProperty('--p',p); el.querySelector('b').textContent=p+'%'}
+function renderAll(){renderLeadSelect();renderStateGrid();nextBest(activeState);renderActiveLead();renderLeads();renderTables();renderGates();renderStatusBoard();renderMetrics();}
+function exportCSV(type){let rows=[]; if(type==='calls')rows=db.calls; if(type==='handoffs')rows=db.handoffs; if(type==='followups')rows=db.followups; if(type==='leads')rows=db.leads; if(!rows.length){alert('No rows to export.');return} const keys=Object.keys(rows[0]); const csv=[keys.join(','),...rows.map(r=>keys.map(k=>`"${String(r[k]??'').replaceAll('"','""')}"`).join(','))].join('\n'); download(type+'_'+new Date().toISOString().slice(0,10)+'.csv',csv,'text/csv')}
+function downloadBackup(){download('SSAG_Sentinel_Zero_Live_Call_Command_OS_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(db,null,2),'application/json')}
+function importBackup(e){const file=e.target.files[0]; if(!file)return; const reader=new FileReader(); reader.onload=()=>{try{db=JSON.parse(reader.result);save();flash('Backup imported')}catch(err){alert('Invalid JSON backup.')}}; reader.readAsText(file)}
+function download(name, content, type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function hardReset(){if(confirm('Factory reset this offline system? Export backup first if you need the data.')){localStorage.removeItem('ssag_sz_call_os_v1');location.reload()}}
+function escapeHtml(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+document.getElementById('callerName').addEventListener('input',e=>{db.settings.callerName=e.target.value; localStorage.setItem('ssag_sz_call_os_v1', JSON.stringify(db)); renderGates(); nextBest(activeState);});
+load(); renderTabs(); renderAll();
+</script>
+</body>
+</html>
