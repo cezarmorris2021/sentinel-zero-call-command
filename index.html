@@ -77,9 +77,9 @@
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
-      <div class="eyebrow"><span class="pulse"></span> SSAG / SENTINEL ZERO · PHASE 3 LIVE ACTIVATION · V1</div>
+      <div class="eyebrow"><span class="pulse"></span> SSAG / SENTINEL ZERO · CALL PREPARATION &amp; LOGGING · V1</div>
       <h1><span class="neon-title">Live Call Command OS</span></h1>
-      <div class="sub">Offline animated call-command system built for the first Sentinel Zero healthcare outreach loop. This is not just a tracker: it gives the caller exact live wording, branches, objections, handoffs, follow-ups, and safety gates.</div>
+      <div class="sub">Manual call preparation and logging only. This page does not place calls or sync records to a shared CRM. Saved records stay in this browser. Verify each lead and do-not-contact status before dialing.</div>
     </div>
     <div class="control">
       <div class="eyebrow"><span class="pulse"></span> Control Tower</div>
@@ -219,7 +219,7 @@
       <div class="panel">
         <div class="row" style="align-items:end">
           <div><h2>Released Call Queue</h2><div class="hint">First 15 healthcare targets are loaded. Queue can stay locked until caller release is green.</div></div>
-          <div class="tight"><button onclick="seedLeads()">Reset First 15</button></div>
+          
         </div>
         <div class="scroll" id="leadList"></div>
       </div>
@@ -329,23 +329,6 @@
 </div>
 <div class="copyflash" id="copyFlash">Copied</div>
 <script>
-const STARTER_LEADS = [
- {org:'NextCare Urgent Care Phoenix E Camelback Rd',phone:'602-687-7858',city:'Phoenix',note:'Day One verified queue'},
- {org:'Banner Urgent Care 7th St & Cave Creek',phone:'602-255-7670',city:'Phoenix',note:'Day One verified queue'},
- {org:'El Rio Health Abrams',phone:'520-670-3909',city:'Tucson',note:'Day One verified queue'},
- {org:'Concentra Mesa',phone:'480-644-7900',city:'Mesa',note:'Ask for Felicia Freeman / administrator'},
- {org:'NextCare N Tatum Blvd',phone:'480-776-0022',city:'Phoenix',note:'Day One verified queue'},
- {org:'Banner Central & Washington',phone:'602-255-7650',city:'Phoenix',note:'Day One verified queue'},
- {org:'El Rio Manning House Administration',phone:'520-670-3909',city:'Tucson',note:'Administrative route'},
- {org:'Concentra Estrella',phone:'623-245-6695',city:'Phoenix',note:'Ask for Carlos Villa / administrator'},
- {org:'NextCare Laveen',phone:'602-476-8888',city:'Laveen',note:'Day One verified queue'},
- {org:'Banner Bell & 32nd',phone:'602-255-7655',city:'Phoenix',note:'Day One verified queue'},
- {org:'El Rio Cherrybell',phone:'520-670-3909',city:'Tucson',note:'Day One verified queue'},
- {org:'Concentra Phoenix Metro Center',phone:'602-375-1155',city:'Phoenix',note:'Ask for Kelly Patino / administrator'},
- {org:'NextCare E Greenway Rd',phone:'602-788-3285',city:'Phoenix',note:'Day One verified queue'},
- {org:'NextCare E Thomas Rd',phone:'602-845-4445',city:'Phoenix',note:'Day One verified queue'},
- {org:'NextCare W Greenway Rd',phone:'602-412-3207',city:'Phoenix',note:'Day One verified queue'}
-];
 const STATES = {
  opening:{title:'Opening / Front Desk',text:`Hi, this is [CALLER] with Sentinel Zero. I’m trying to find the person who handles operations, IT coordination, security, compliance, or administrative systems. Who would be the best person to speak with?`},
  gatekeeper:{title:'Gatekeeper',text:`I understand. I’m not trying to interrupt patient care or sell a package to the front desk. I’m trying to get pointed to whoever handles operations, IT coordination, security/compliance coordination, or administrative systems. Would that be the practice administrator, office manager, or someone else?`},
@@ -367,8 +350,8 @@ let activeState = 'opening'; let timerHandle=null, timerStart=null, elapsed=0;
 function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
 function now(){return new Date().toLocaleString()}
 function save(){localStorage.setItem('ssag_sz_call_os_v1', JSON.stringify(db)); renderAll()}
-function load(){const raw=localStorage.getItem('ssag_sz_call_os_v1'); if(raw){try{db=JSON.parse(raw)}catch(e){}} if(!db.leads||!db.leads.length) seedLeads(false); document.getElementById('callerName').value=db.settings.callerName||'';}
-function seedLeads(confirmIt=true){if(confirmIt && !confirm('Reset the first 15 lead queue? This keeps your logs but replaces lead queue.')) return; db.leads = STARTER_LEADS.map((l,i)=>({...l,id:uid(),status:'New',priority:i+1})); db.settings.activeLeadId=db.leads[0]?.id||null; save();}
+function load(){const raw=localStorage.getItem('ssag_sz_call_os_v1'); if(raw){try{db=JSON.parse(raw)}catch(e){}} document.getElementById('callerName').value=db.settings.callerName||'';}
+
 function renderTabs(){document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(b.dataset.tab).classList.add('active'); renderAll();});}
 function renderStateGrid(){const el=document.getElementById('stateGrid'); el.innerHTML=Object.entries(STATES).map(([k,v])=>`<div class="state ${k===activeState?'active':''}" onclick="nextBest('${k}')">${v.title}</div>`).join('');}
 function nextBest(k){activeState=k; const caller = document.getElementById('callerName').value || '[CALLER]'; const active=getActiveLead(); let text=STATES[k].text.replaceAll('[CALLER]',caller).replaceAll('[CALLBACK]','your business callback number'); if(active) text=text.replaceAll('[ORG]',active.org); document.getElementById('liveScript').innerHTML=text.replace(/(Caller goal|Caller does not|Do not|not calling|not trying|free 15-minute fit call|15-minute|Cezar Morris|wrong thing|not need patient information)/gi, m=>`<b>${m}</b>`); renderStateGrid();}
