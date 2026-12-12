@@ -79,7 +79,7 @@
     <div class="brand">
       <div class="eyebrow"><span class="pulse"></span> SSAG / SENTINEL ZERO · CALL PREPARATION &amp; LOGGING · V1</div>
       <h1><span class="neon-title">Live Call Command OS</span></h1>
-      <div class="sub">Manual call preparation and logging only. This page does not place calls or sync records to a shared CRM. Saved records stay in this browser. Verify each lead and do-not-contact status before dialing.</div>
+      <div class="sub">Manual call preparation and logging only: no calls, AI voice, SMS, or CRM sync are connected. Records stay in this browser without encryption or server backup. Do not store credentials, patient/health details, or confidential legal/client information. Verify each lead and do-not-contact status before dialing.</div>
     </div>
     <div class="control">
       <div class="eyebrow"><span class="pulse"></span> Control Tower</div>
@@ -354,7 +354,7 @@ function load(){const raw=localStorage.getItem('ssag_sz_call_os_v1'); if(raw){tr
 
 function renderTabs(){document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(b.dataset.tab).classList.add('active'); renderAll();});}
 function renderStateGrid(){const el=document.getElementById('stateGrid'); el.innerHTML=Object.entries(STATES).map(([k,v])=>`<div class="state ${k===activeState?'active':''}" onclick="nextBest('${k}')">${v.title}</div>`).join('');}
-function nextBest(k){activeState=k; const caller = document.getElementById('callerName').value || '[CALLER]'; const active=getActiveLead(); let text=STATES[k].text.replaceAll('[CALLER]',caller).replaceAll('[CALLBACK]','your business callback number'); if(active) text=text.replaceAll('[ORG]',active.org); document.getElementById('liveScript').innerHTML=text.replace(/(Caller goal|Caller does not|Do not|not calling|not trying|free 15-minute fit call|15-minute|Cezar Morris|wrong thing|not need patient information)/gi, m=>`<b>${m}</b>`); renderStateGrid();}
+function nextBest(k){activeState=k;const caller=document.getElementById('callerName').value||'[CALLER]';const active=getActiveLead();let text=STATES[k].text.replaceAll('[CALLER]',caller).replaceAll('[CALLBACK]','your business callback number');if(active)text=text.replaceAll('[ORG]',active.org);const safeText=escapeHtml(text);document.getElementById('liveScript').innerHTML=safeText.replace(/(Caller goal|Caller does not|Do not|not calling|not trying|free 15-minute fit call|15-minute|Cezar Morris|wrong thing|not need patient information)/gi,m=>'<b>'+m+'</b>');renderStateGrid();}
 function copyScript(){copyCustom(document.getElementById('liveScript').innerText)}
 function copyText(id){copyCustom(document.getElementById(id).innerText)}
 function copyCustom(t){navigator.clipboard?.writeText(t); const f=document.getElementById('copyFlash'); f.textContent='Copied'; f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),1100)}
